@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>LINE チェッカー</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --green: #06c755;
+    --green-dark: #04a344;
+    --green-glow: rgba(6,199,85,0.25);
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --border: #2a2a2a;
+    --text: #f0f0f0;
+    --muted: #666;
+    --red: #ff4d4d;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    padding: 16px 14px 60px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .logo-icon {
+    width: 38px; height: 38px;
+    background: var(--green);
+    border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 0 16px var(--green-glow);
+    flex-shrink: 0;
+  }
+  h1 { font-size: 19px; font-weight: 900; }
+  .subtitle { font-size: 11px; color: var(--muted); font-family: 'Space Mono', monospace; }
+
+  /* Save indicator */
+  .save-badge {
+    margin-left: auto;
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 8px;
+    transition: all 0.3s;
+  }
+  .save-badge.saved { color: var(--green); border-color: var(--green); }
+
+  /* Progress */
+  .top-progress {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .prog-numbers { flex: 1; }
+  .prog-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .prog-count { font-size: 22px; font-weight: 900; font-family: 'Space Mono', monospace; }
+  .prog-count span { color: var(--green); }
+  .prog-bar-wrap { height: 5px; background: var(--border); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .prog-bar-fill { height: 100%; background: var(--green); border-radius: 3px; transition: width 0.35s ease; box-shadow: 0 0 6px var(--green-glow); }
+  .prog-pct { font-size: 26px; font-weight: 900; font-family: 'Space Mono', monospace; color: var(--muted); transition: color 0.3s; }
+  .prog-pct.done { color: var(--green); }
+
+  .top-actions { display: flex; gap: 8px; margin-bottom: 14px; }
+
+  .section-label {
+    font-size: 11px; color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+
+  /* Checklist */
+  .checklist { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
+
+  .check-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s, border-color 0.15s;
+    touch-action: manipulation;
+  }
+  .check-item:active { opacity: 0.75; }
+  .check-item.checked { border-color: var(--green); background: rgba(6,199,85,0.07); }
+
+  .check-box {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 15px;
+    transition: all 0.15s;
+    background: var(--surface2);
+  }
+  .check-item.checked .check-box {
+    background: var(--green); border-color: var(--green);
+    box-shadow: 0 0 8px var(--green-glow);
+  }
+  .check-name { flex: 1; font-size: 14px; font-weight: 500; }
+  .check-item.checked .check-name { color: var(--green); }
+  .check-time { font-size: 11px; color: var(--muted); font-family: 'Space Mono', monospace; flex-shrink: 0; }
+  .check-item.checked .check-time { color: var(--green); opacity: 0.8; }
+
+  .divider { display: flex; align-items: center; gap: 10px; margin: 6px 0 8px; }
+  .divider-line { flex: 1; height: 1px; background: var(--border); }
+  .divider-label { font-size: 10px; color: var(--muted); font-family: 'Space Mono', monospace; }
+
+  /* Buttons */
+  .btn {
+    background: var(--green); color: #000;
+    border: none; border-radius: 10px;
+    padding: 11px 16px;
+    font-weight: 700; font-size: 13px;
+    cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif;
+    white-space: nowrap; transition: all 0.15s;
+    touch-action: manipulation;
+  }
+  .btn:active { opacity: 0.8; }
+  .btn-ghost {
+    background: var(--surface); color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-red {
+    background: rgba(255,77,77,0.1); color: var(--red);
+    border: 1px solid rgba(255,77,77,0.3);
+  }
+
+  /* Collapsible */
+  .collapse-section {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 11px; margin-bottom: 12px; overflow: hidden;
+  }
+  .collapse-header {
+    padding: 13px 14px; display: flex;
+    justify-content: space-between; align-items: center;
+    cursor: pointer; font-size: 13px; font-weight: 700;
+    touch-action: manipulation;
+  }
+  .collapse-header .title { color: var(--green); }
+  .collapse-header .arrow { color: var(--muted); font-size: 11px; }
+  .collapse-body { display: none; padding: 0 14px 14px; }
+  .collapse-body.open { display: block; }
+
+  .add-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .add-row input {
+    flex: 1; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 9px;
+    padding: 10px 12px; color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif; font-size: 14px; outline: none;
+    -webkit-appearance: none;
+  }
+  .add-row input:focus { border-color: var(--green); }
+
+  .paste-area {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 9px; padding: 10px 12px;
+    font-family: 'Space Mono', monospace; font-size: 12px;
+    color: var(--text); width: 100%; min-height: 90px;
+    resize: vertical; outline: none; margin-bottom: 10px;
+    -webkit-appearance: none;
+  }
+  .paste-area:focus { border-color: var(--green); }
+  .paste-area::placeholder { color: var(--muted); }
+
+  .msg { font-size: 12px; padding: 7px 10px; border-radius: 7px; margin-top: 6px; }
+  .msg.ok { background: rgba(6,199,85,0.1); border: 1px solid var(--green); color: var(--green); }
+  .msg.info { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+
+  .manage-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .manage-item {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface2); border-radius: 8px; padding: 10px 12px; font-size: 13px;
+  }
+  .manage-name { flex: 1; }
+  .del-btn {
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; font-size: 20px; line-height: 1; padding: 0 4px;
+    touch-action: manipulation;
+  }
+
+  .empty-state { text-align: center; padding: 30px 20px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">💬</div>
+  <div>
+    <h1>LINE チェッカー</h1>
+    <div class="subtitle">group message tracker</div>
+  </div>
+  <div class="save-badge" id="saveBadge">💾 保存済</div>
+</header>
+
+<div class="top-progress">
+  <div class="prog-numbers">
+    <div class="prog-label">送信済み / 合計メンバー</div>
+    <div class="prog-count"><span id="doneCount">0</span> / <span id="totalCount">0</span> 人</div>
+    <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill" style="width:0%"></div></div>
+  </div>
+  <div class="prog-pct" id="progPct">0%</div>
+</div>
+
+<div class="top-actions">
+  <button class="btn" onclick="checkAll()">✅ 全員チェック</button>
+  <button class="btn btn-red" onclick="resetAll()">↺ リセット</button>
+</div>
+
+<div class="section-label">メンバー一覧 — タップでチェック</div>
+<div class="checklist" id="checklist"></div>
+
+<div class="collapse-section">
+  <div class="collapse-header" onclick="toggleSection('lineImport')">
+    <span class="title">📋 LINEメッセージで一括チェック</span>
+    <span class="arrow" id="arrow-lineImport">▼</span>
+  </div>
+  <div class="collapse-body" id="body-lineImport">
+    <textarea class="paste-area" id="lineText" placeholder="LINEのメッセージをここに貼り付け&#10;例：&#10;15:54 iPhone16 pro 画像&#10;16:00 iPhone se2 画像"></textarea>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" onclick="runLineCheck()">🔍 チェック実行</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('lineText').value=''">クリア</button>
+    </div>
+    <div id="lineCheckMsg"></div>
+  </div>
+</div>
+
+<div class="collapse-section">
+  <div class="collapse-header" onclick="toggleSection('memberMgr')">
+    <span class="title">👥 メンバー管理</span>
+    <span class="arrow" id="arrow-memberMgr">▼</span>
+  </div>
+  <div class="collapse-body" id="body-memberMgr">
+    <div class="add-row">
+      <input type="text" id="memberInput" placeholder="名前を入力して追加" onkeydown="if(event.key==='Enter')addMember()">
+      <button class="btn" onclick="addMember()">＋</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">LINEメッセージから一括登録：</div>
+    <textarea class="paste-area" id="bulkText" placeholder="LINEのメッセージを貼り付け → 名前を自動抽出" style="min-height:70px;"></textarea>
+    <div style="display:flex;gap:8px;margin-bottom:4px;">
+      <button class="btn" onclick="bulkImport()">🚀 一括登録</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('bulkText').value=''">クリア</button>
+    </div>
+    <div id="bulkMsg"></div>
+    <div class="manage-list" id="manageList"></div>
+  </div>
+</div>
+
+<script>
+  var STORAGE_KEY = 'lineChecker_v1';
+
+  var defaultMembers = [
+    'kei,i',
+    'Redmi 13 1', 'Redmi 13 2',
+    'iPhone13赤', 'iPhone13黒',
+    'iPhone SE3White', 'iPhone SE3Black',
+    'iPhone se2', 'iPhone16 pro', 'iPhone12',
+    'sub 仕事用', 'sub4  iPhone7',
+    'note1', 'note2',
+    'a79.1', 'a79.2',
+    'moto A05  1', 'moto A05  2',
+    'レドミ黒　1', 'レドミ黒　2',
+    'redmi5G　青　1', 'redmi5G　青　2',
+    'SE2 黒　64　AC'
+  ];
+
+  var members = [];
+  var checked = {};
+
+  // Load from localStorage
+  function loadData() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var data = JSON.parse(raw);
+        members = data.members || defaultMembers.slice();
+        checked = data.checked || {};
+      } else {
+        members = defaultMembers.slice();
+        checked = {};
+      }
+    } catch(e) {
+      members = defaultMembers.slice();
+      checked = {};
+    }
+  }
+
+  // Save to localStorage
+  var saveTimer = null;
+  function saveData() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ members: members, checked: checked }));
+        var badge = document.getElementById('saveBadge');
+        badge.textContent = '✓ 保存済';
+        badge.className = 'save-badge saved';
+        setTimeout(function() {
+          badge.textContent = '💾 保存済';
+          badge.className = 'save-badge';
+        }, 1500);
+      } catch(e) {}
+    }, 300);
+  }
+
+  function toggleSection(id) {
+    var body = document.getElementById('body-' + id);
+    var arrow = document.getElementById('arrow-' + id);
+    var open = body.classList.toggle('open');
+    arrow.textContent = open ? '▲' : '▼';
+  }
+
+  function normalize(str) {
+    return str.replace(/[\s　]+/g, '').toLowerCase()
+      .replace(/[Ａ-Ｚａ-ｚ０-９]/g, function(c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+  }
+
+  function toggleCheck(idx) {
+    var name = members[idx];
+    if (!name) return;
+    if (checked[name]) {
+      delete checked[name];
+    } else {
+      var now = new Date();
+      checked[name] = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+    }
+    saveData();
+    render();
+  }
+
+  function checkAll() {
+    var now = new Date();
+    var t = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+    members.forEach(function(m) { if (!checked[m]) checked[m] = t; });
+    saveData();
+    render();
+  }
+
+  function resetAll() {
+    if (!confirm('チェックをすべてリセットしますか？')) return;
+    checked = {};
+    saveData();
+    render();
+  }
+
+  function render() {
+    var done = members.filter(function(m) { return checked[m]; }).length;
+    var total = members.length;
+    var pct = total ? Math.round(done / total * 100) : 0;
+
+    document.getElementById('doneCount').textContent = done;
+    document.getElementById('totalCount').textContent = total;
+    document.getElementById('progFill').style.width = pct + '%';
+    var pctEl = document.getElementById('progPct');
+    pctEl.textContent = pct + '%';
+    pctEl.className = 'prog-pct' + (pct === 100 ? ' done' : '');
+
+    var uncheckedList = [];
+    var checkedList = [];
+    members.forEach(function(m, i) {
+      if (checked[m]) checkedList.push({m:m, i:i});
+      else uncheckedList.push({m:m, i:i});
+    });
+
+    var html = '';
+    uncheckedList.forEach(function(item) {
+      html += '<div class="check-item" onclick="toggleCheck(' + item.i + ')">'
+        + '<div class="check-box"></div>'
+        + '<div class="check-name">' + escHtml(item.m) + '</div>'
+        + '</div>';
+    });
+
+    if (checkedList.length > 0) {
+      if (uncheckedList.length > 0) {
+        html += '<div class="divider"><div class="divider-line"></div><div class="divider-label">送信済み</div><div class="divider-line"></div></div>';
+      }
+      checkedList.forEach(function(item) {
+        html += '<div class="check-item checked" onclick="toggleCheck(' + item.i + ')">'
+          + '<div class="check-box">✓</div>'
+          + '<div class="check-name">' + escHtml(item.m) + '</div>'
+          + '<div class="check-time">' + checked[item.m] + '</div>'
+          + '</div>';
+      });
+    }
+
+    document.getElementById('checklist').innerHTML = html || '<div class="empty-state">メンバーがいません</div>';
+
+    document.getElementById('manageList').innerHTML = members.map(function(m, i) {
+      return '<div class="manage-item">'
+        + '<div class="manage-name">' + escHtml(m) + '</div>'
+        + '<button class="del-btn" onclick="removeMember(' + i + ')">×</button>'
+        + '</div>';
+    }).join('');
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function addMember() {
+    var input = document.getElementById('memberInput');
+    var name = input.value.trim();
+    if (!name || members.indexOf(name) !== -1) { input.value = ''; return; }
+    members.push(name);
+    input.value = '';
+    saveData();
+    render();
+  }
+
+  function removeMember(i) {
+    var name = members[i];
+    if (!confirm(name + ' を削除しますか？')) return;
+    members.splice(i, 1);
+    delete checked[name];
+    saveData();
+    render();
+  }
+
+  function bulkImport() {
+    var text = document.getElementById('bulkText').value.trim();
+    if (!text) return;
+    var lines = text.split('\n').filter(function(l) { return l.trim(); });
+    var extracted = [];
+    lines.forEach(function(line) {
+      var match = line.match(/^\d{1,2}:\d{2}\s+(.+?)\s+\S+\s*$/);
+      if (!match) return;
+      var name = match[1].trim();
+      if (extracted.indexOf(name) === -1) extracted.push(name);
+    });
+    if (extracted.length === 0) {
+      document.getElementById('bulkMsg').innerHTML = '<div class="msg info">⚠ 名前が見つかりませんでした</div>';
+      return;
+    }
+    var added = 0;
+    extracted.forEach(function(n) {
+      if (members.indexOf(n) === -1) { members.push(n); added++; }
+    });
+    saveData();
+    render();
+    var skipped = extracted.length - added;
+    document.getElementById('bulkMsg').innerHTML =
+      '<div class="msg ok">✓ ' + extracted.length + '人検出 → ' + added + '人を新規登録' + (skipped > 0 ? ' (' + skipped + '人重複スキップ)' : '') + '</div>';
+  }
+
+  function runLineCheck() {
+    var text = document.getElementById('lineText').value.trim();
+    if (!text) return;
+    var lines = text.split('\n').filter(function(l) { return l.trim(); });
+    var matchCount = 0;
+    lines.forEach(function(line) {
+      var match = line.match(/^\d{1,2}:\d{2}\s+(.+?)\s+\S+\s*$/);
+      if (!match) return;
+      var rawName = match[1].trim();
+      var found = null;
+      for (var i = 0; i < members.length; i++) {
+        if (normalize(members[i]) === normalize(rawName)) { found = members[i]; break; }
+      }
+      if (!found) {
+        for (var j = 0; j < members.length; j++) {
+          var nm = normalize(members[j]);
+          var nr = normalize(rawName);
+          if (nr.indexOf(nm) !== -1 || nm.indexOf(nr) !== -1) { found = members[j]; break; }
+        }
+      }
+      if (found && !checked[found]) {
+        var timeMatch = line.match(/^(\d{1,2}:\d{2})/);
+        checked[found] = timeMatch ? timeMatch[1] : '✓';
+        matchCount++;
+      }
+    });
+    saveData();
+    render();
+    document.getElementById('lineCheckMsg').innerHTML =
+      '<div class="msg ok">✓ ' + matchCount + '人を送信済みにしました</div>';
+  }
+
+  // Init
+  loadData();
+  render();
+</script>
+</body>
+</html>
